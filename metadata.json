@@ -1,0 +1,5 @@
+{
+  "name": "Metric Builder for Search Experiments",
+  "description": "A specialized tool for Data Scientists to select, validate, and analyze metrics for search engine online experiments (A/B tests), powered by Gemini.",
+  "requestFramePermissions": []
+}
