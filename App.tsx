@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FlaskConical, ChevronRight, Sparkles, Loader2, ArrowRight, Search } from 'lucide-react';
+import { FlaskConical, ChevronRight, Sparkles, Loader2, ArrowRight, Search, Plus, X } from 'lucide-react';
 import { ExperimentContext, MetricDefinition, MetricCategory, AnalysisResult } from './types';
 import { generateMetricSuggestions, analyzeExperimentPlan } from './services/geminiService';
 import { MetricCard } from './components/MetricCard';
@@ -26,6 +26,18 @@ const App: React.FC = () => {
   const [suggestedMetrics, setSuggestedMetrics] = useState<MetricDefinition[]>([]);
   const [selectedMetrics, setSelectedMetrics] = useState<MetricDefinition[]>([]);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+
+  // Custom Metric Modal State
+  const [showAddMetricModal, setShowAddMetricModal] = useState(false);
+  const [customMetric, setCustomMetric] = useState<{
+    name: string;
+    description: string;
+    category: MetricCategory;
+  }>({
+    name: '',
+    description: '',
+    category: MetricCategory.SECONDARY
+  });
 
   // Handlers
   const handleGenerateSuggestions = async () => {
@@ -75,6 +87,29 @@ const App: React.FC = () => {
     });
   };
 
+  const handleAddCustomMetric = () => {
+    if (!customMetric.name || !customMetric.description) return;
+  
+    const newMetric: MetricDefinition = {
+      id: `custom-${Date.now()}`,
+      name: customMetric.name,
+      description: customMetric.description,
+      category: customMetric.category,
+      rationale: 'Custom metric added by user'
+    };
+  
+    setSuggestedMetrics(prev => [...prev, newMetric]);
+    setSelectedMetrics(prev => [...prev, newMetric]); // Auto-select
+    
+    // Reset and close
+    setCustomMetric({
+      name: '',
+      description: '',
+      category: MetricCategory.SECONDARY
+    });
+    setShowAddMetricModal(false);
+  };
+
   const reset = () => {
     setStep(Step.CONTEXT);
     setContext({ name: '', productArea: 'General Search', description: '' });
@@ -115,6 +150,76 @@ const App: React.FC = () => {
       </div>
     </header>
   );
+
+  const renderAddMetricModal = () => {
+    if (!showAddMetricModal) return null;
+  
+    return (
+      <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in">
+        <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div className="flex justify-between items-center p-4 border-b border-slate-100">
+            <h3 className="font-bold text-lg text-slate-800">Add Custom Metric</h3>
+            <button onClick={() => setShowAddMetricModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
+              <X size={20} />
+            </button>
+          </div>
+          
+          <div className="p-6 space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Metric Name</label>
+              <input 
+                type="text" 
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all text-sm"
+                placeholder="e.g. Time to First Click"
+                value={customMetric.name}
+                onChange={e => setCustomMetric({...customMetric, name: e.target.value})}
+                autoFocus
+              />
+            </div>
+  
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Category</label>
+              <select
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all text-sm bg-white"
+                value={customMetric.category}
+                onChange={e => setCustomMetric({...customMetric, category: e.target.value as MetricCategory})}
+              >
+                <option value={MetricCategory.NORTH_STAR}>{MetricCategory.NORTH_STAR}</option>
+                <option value={MetricCategory.GUARDRAIL}>{MetricCategory.GUARDRAIL}</option>
+                <option value={MetricCategory.SECONDARY}>{MetricCategory.SECONDARY}</option>
+              </select>
+            </div>
+  
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
+              <textarea 
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all text-sm h-24 resize-none"
+                placeholder="What does this metric measure?"
+                value={customMetric.description}
+                onChange={e => setCustomMetric({...customMetric, description: e.target.value})}
+              />
+            </div>
+          </div>
+  
+          <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+            <button 
+              onClick={() => setShowAddMetricModal(false)}
+              className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-200 rounded-lg transition-colors text-sm"
+            >
+              Cancel
+            </button>
+            <button 
+              onClick={handleAddCustomMetric}
+              disabled={!customMetric.name || !customMetric.description}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-medium rounded-lg shadow-sm transition-all text-sm flex items-center gap-2"
+            >
+              <Plus size={16} /> Add Metric
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const renderContextStep = () => (
     <div className="max-w-2xl mx-auto mt-12 animate-fade-in">
@@ -198,13 +303,21 @@ const App: React.FC = () => {
             <h2 className="text-2xl font-bold text-slate-900">Select Your Metrics</h2>
             <p className="text-slate-500 mt-1">Choose the metrics you want to track. We've pre-selected the North Star.</p>
           </div>
-          <button 
-            onClick={handleAnalyze}
-            disabled={selectedMetrics.length === 0 || isLoading}
-            className="bg-slate-900 hover:bg-black disabled:bg-slate-300 text-white px-6 py-3 rounded-lg font-medium shadow-lg flex items-center gap-2 transition-all"
-          >
-             {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Trade-offs'} <ArrowRight size={18} />
-          </button>
+          <div className="flex gap-3">
+             <button 
+                onClick={() => setShowAddMetricModal(true)}
+                className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-3 rounded-lg font-medium shadow-sm flex items-center gap-2 transition-all"
+              >
+                  <Plus size={18} /> Add Metric
+              </button>
+              <button 
+                onClick={handleAnalyze}
+                disabled={selectedMetrics.length === 0 || isLoading}
+                className="bg-slate-900 hover:bg-black disabled:bg-slate-300 text-white px-6 py-3 rounded-lg font-medium shadow-lg flex items-center gap-2 transition-all"
+              >
+                  {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Trade-offs'} <ArrowRight size={18} />
+              </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -222,6 +335,11 @@ const App: React.FC = () => {
                 onToggle={toggleMetric} 
               />
             ))}
+             {northStar.length === 0 && (
+               <div className="p-4 border border-dashed border-slate-300 rounded-lg text-slate-400 text-sm text-center">
+                 No metrics. Add one?
+               </div>
+            )}
           </div>
 
           {/* Column 2 */}
@@ -238,6 +356,11 @@ const App: React.FC = () => {
                 onToggle={toggleMetric} 
               />
             ))}
+             {guardrails.length === 0 && (
+               <div className="p-4 border border-dashed border-slate-300 rounded-lg text-slate-400 text-sm text-center">
+                 No metrics. Add one?
+               </div>
+            )}
           </div>
 
            {/* Column 3 */}
@@ -254,6 +377,11 @@ const App: React.FC = () => {
                 onToggle={toggleMetric} 
               />
             ))}
+            {secondary.length === 0 && (
+               <div className="p-4 border border-dashed border-slate-300 rounded-lg text-slate-400 text-sm text-center">
+                 No metrics. Add one?
+               </div>
+            )}
           </div>
         </div>
       </div>
@@ -276,6 +404,7 @@ const App: React.FC = () => {
              />
           </div>
         )}
+        {renderAddMetricModal()}
       </main>
     </div>
   );
