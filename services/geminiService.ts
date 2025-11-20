@@ -86,6 +86,11 @@ export const analyzeExperimentPlan = async (context: ExperimentContext, selected
     3. 'recommendations': Specific advice on how to interpret these metrics together.
     4. 'validationPlan': How to validate these metrics before full rollout (e.g., A/A tests, holdbacks).
     5. 'simulatedImpactData': A hypothetical list of the selected metrics and their likely directional movement (-100 to 100 scale) and confidence level (0 to 1) based on the experiment description. This is for visualization purposes.
+    6. 'experimentDesign':
+       - 'sampleSize': Recommended sample size (e.g. "1M queries" or "100k users").
+       - 'duration': Recommended duration (e.g. "2 weeks").
+       - 'randomizationUnit': e.g. "User-level", "Cookie-level", "Session-level", "Query-level".
+       - 'exposurePoint': When to trigger the experiment (e.g. "On query match").
   `;
 
   const response = await ai.models.generateContent({
@@ -100,6 +105,16 @@ export const analyzeExperimentPlan = async (context: ExperimentContext, selected
           tradeOffs: { type: Type.STRING },
           recommendations: { type: Type.STRING },
           validationPlan: { type: Type.STRING },
+          experimentDesign: {
+            type: Type.OBJECT,
+            properties: {
+              sampleSize: { type: Type.STRING },
+              duration: { type: Type.STRING },
+              randomizationUnit: { type: Type.STRING },
+              exposurePoint: { type: Type.STRING },
+            },
+            required: ["sampleSize", "duration", "randomizationUnit", "exposurePoint"]
+          },
           simulatedImpactData: {
             type: Type.ARRAY,
             items: {

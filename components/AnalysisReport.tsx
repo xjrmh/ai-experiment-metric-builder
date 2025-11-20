@@ -1,7 +1,7 @@
 import React from 'react';
 import { AnalysisResult, MetricDefinition } from '../types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts';
-import { AlertTriangle, CheckCircle2, TrendingUp, Activity } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, TrendingUp, Activity, Clock, Users, Target, Split } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 interface AnalysisReportProps {
@@ -18,6 +18,14 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ analysis, select
     return '#94a3b8'; // slate-400
   };
 
+  // Fallback for existing analyses in state if they don't have the new field yet (though refreshing will fix it)
+  const design = analysis.experimentDesign || {
+    sampleSize: "N/A",
+    duration: "N/A",
+    randomizationUnit: "N/A",
+    exposurePoint: "N/A"
+  };
+
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Executive Summary */}
@@ -29,6 +37,44 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ analysis, select
         <div className="prose prose-slate max-w-none">
            <ReactMarkdown>{analysis.summary}</ReactMarkdown>
         </div>
+      </section>
+
+      {/* Experiment Design Recommendations */}
+      <section className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+         <div className="flex items-center gap-3 mb-6">
+            <Split className="text-blue-600" size={24} />
+            <h2 className="text-xl font-bold text-slate-800">Experiment Design Specs</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+             <div className="p-4 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
+                <div className="flex items-center gap-2 text-slate-500 mb-2">
+                   <Users size={16} />
+                   <span className="text-xs font-semibold uppercase tracking-wider">Sample Size</span>
+                </div>
+                <div className="font-medium text-slate-800 leading-snug">{design.sampleSize}</div>
+             </div>
+             <div className="p-4 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
+                <div className="flex items-center gap-2 text-slate-500 mb-2">
+                   <Clock size={16} />
+                   <span className="text-xs font-semibold uppercase tracking-wider">Duration</span>
+                </div>
+                <div className="font-medium text-slate-800 leading-snug">{design.duration}</div>
+             </div>
+             <div className="p-4 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
+                <div className="flex items-center gap-2 text-slate-500 mb-2">
+                   <Split size={16} />
+                   <span className="text-xs font-semibold uppercase tracking-wider">Randomization</span>
+                </div>
+                <div className="font-medium text-slate-800 leading-snug">{design.randomizationUnit}</div>
+             </div>
+             <div className="p-4 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
+                <div className="flex items-center gap-2 text-slate-500 mb-2">
+                   <Target size={16} />
+                   <span className="text-xs font-semibold uppercase tracking-wider">Exposure Point</span>
+                </div>
+                <div className="font-medium text-slate-800 leading-snug">{design.exposurePoint}</div>
+             </div>
+          </div>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
